@@ -1,0 +1,21 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Fuzzlings</title>
+<style>
+@font-face{font-family:Capra;src:url(vendor/caprasimo-latin-400-normal.woff2)}
+*{box-sizing:border-box}html,body{margin:0;height:100%;overflow:hidden;background:#241a3d;color:#fff4e2;font:18px/1.45 system-ui,sans-serif}
+canvas{position:fixed;inset:0;touch-action:none}
+#menu{position:fixed;left:clamp(20px,6vw,90px);top:50%;transform:translateY(-50%);width:min(400px,calc(100vw - 40px))}
+h1{font:400 clamp(52px,8vw,92px)/.95 Capra,serif;margin:0 0 14px;color:#ffd35c}p{margin:0 0 22px;max-width:34ch}
+button,select{font:inherit;min-height:48px;border-radius:14px;border:0;padding:0 20px;cursor:pointer}
+#go{background:#ff6f61;color:#2a0d1c;font-weight:700;font-size:21px;min-height:60px;width:100%}#go:hover{background:#ff8a7d}
+#desk{background:none;color:#fff4e2;border:2px solid #8f7cc4;width:100%;margin-top:10px}#desk:hover{background:#3a2c60}
+button:focus-visible,select:focus-visible{outline:3px solid #ffd35c;outline-offset:3px}
+.row{display:flex;gap:16px;margin-top:20px}label{display:grid;gap:6px;font-size:15px;flex:1}select{background:#3a2c60;color:#fff4e2;padding:0 12px;width:100%}
+#msg{min-height:1.5em;margin:14px 0 0;color:#ffd35c}[hidden]{display:none!important}
+#dot{position:fixed;left:50%;top:50%;width:10px;height:10px;margin:-5px;border-radius:50%;border:2px solid #fff;pointer-events:none}
+</style></head><body>
+<main id="menu"><h1>Fuzzlings</h1><p>Furry little aliens are breaking through your walls. Catch as many as you can.</p>
+<button id="go" disabled>Loading</button><button id="desk" hidden>Play with the mouse</button>
+<div class="row"><label>Round<select id="len"><option value="40">40 seconds</option><option value="70" selected>70 seconds</option><option value="110">110 seconds</option></select></label>
+<label>Finale<select id="fin"><option value="1" selected>Surprise</option><option value="0">Gentle</option></select></label></div><p id="msg" role="status"></p></main>
+<div id="dot" hidden></div>
+<script type="module" src="game.js"></script></body></html>

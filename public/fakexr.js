@@ -1,0 +1,19 @@
+// A stand-in Quest for desk checks: open /?fakexr. Two eyes, two controllers and four room walls (3.4 x 4.2 m), driven by window.XRCTL.
+// It checks the code path only. It says nothing about comfort, frame rate or how the real room scan behaves.
+import * as THREE from './vendor/three.module.min.js';
+const C = window.XRCTL = { yaw: 0, pitch: 0, pos: [.4, 1.55, -.2], aim: [[0, 0], [0, 0]], planes: true, pulses: 0 }, V = (...a) => new THREE.Vector3(...a);
+const pose = (p, y, x) => new THREE.Matrix4().compose(V(...p), new THREE.Quaternion().setFromEuler(new THREE.Euler(x, y, 0, 'YXZ')), V(1, 1, 1));
+const rigid = m => { const p = V(), q = new THREE.Quaternion(); m.decompose(p, q, V()); return { position: p, orientation: q, matrix: new Float32Array(m.elements), inverse: { matrix: new Float32Array(m.clone().invert().elements) } }; };
+const wall = (x, z, yaw, w) => { const n = V(Math.sin(yaw), 0, Math.cos(yaw)), t = V(0, 1, 0).cross(n), m = new THREE.Matrix4().makeBasis(t, n, V().crossVectors(t, n)).setPosition(x, 1.3, z); return { orientation: 'vertical', semanticLabel: 'wall', planeSpace: { m }, polygon: [[-w / 2, -1.3], [w / 2, -1.3], [w / 2, 1.3], [-w / 2, 1.3]].map(([a, b]) => ({ x: a, y: 0, z: b })) }; };
+const planes = new Set([wall(0, -2.1, 0, 3.4), wall(0, 2.1, Math.PI, 3.4), wall(-1.7, 0, Math.PI / 2, 4.2), wall(1.7, 0, -Math.PI / 2, 4.2), { orientation: 'horizontal', semanticLabel: 'floor', planeSpace: { m: new THREE.Matrix4() }, polygon: [] }]);
+window.XRWebGLLayer = class { constructor(s, gl, o) { C.layer = o; this.framebuffer = null; this.framebufferWidth = gl.drawingBufferWidth; this.framebufferHeight = gl.drawingBufferHeight; } getViewport(v) { const w = this.framebufferWidth / 2; return { x: v.eye === 'left' ? 0 : w, y: 0, width: w, height: this.framebufferHeight }; } };
+class Session extends EventTarget {
+  constructor(o) { super(); C.session = this; C.opts = o; this.renderState = {}; this.environmentBlendMode = 'alpha-blend'; this.enabledFeatures = ['plane-detection', 'local-floor']; this.inputSources = [0, 1].map(i => ({ handedness: i ? 'right' : 'left', targetRayMode: 'tracked-pointer', targetRaySpace: { i }, gripSpace: { i }, profiles: [], gamepad: { hapticActuators: [{ pulse() { C.pulses++; } }] } })); setTimeout(() => this.dispatchEvent(Object.assign(new Event('inputsourceschange'), { added: this.inputSources, removed: [] })), 50); }
+  select(i) { for (const t of ['selectstart', 'select', 'selectend']) this.dispatchEvent(Object.assign(new Event(t), { inputSource: this.inputSources[i], frame: this.frame })); }
+  updateRenderState(s) { Object.assign(this.renderState, s); } async requestReferenceSpace() { return new EventTarget(); } cancelAnimationFrame(i) { clearTimeout(i); }
+  requestAnimationFrame(f) { return setTimeout(() => { const hand = i => pose([C.pos[0] + (i ? .2 : -.2), C.pos[1] - .35, C.pos[2] - .1], C.yaw + C.aim[i][0], C.pitch + C.aim[i][1]);
+    this.frame = { session: this, detectedPlanes: C.planes ? planes : new Set(), getPose: s => ({ transform: rigid(s.m || hand(s.i)) }), getViewerPose: () => { const H = pose(C.pos, C.yaw, C.pitch); return { transform: rigid(H), views: ['left', 'right'].map((eye, k) => { const c = new THREE.PerspectiveCamera(90, innerWidth / 2 / innerHeight, .05, 120); return { eye, projectionMatrix: new Float32Array(c.projectionMatrix.elements), transform: rigid(H.clone().multiply(new THREE.Matrix4().makeTranslation(k ? .032 : -.032, 0, 0))) }; }) }; } }; f(performance.now(), this.frame); }, C.fast ? 0 : 11); }
+  async end() { this.dispatchEvent(new Event('end')); }
+}
+Object.defineProperty(navigator, 'xr', { configurable: true, value: { isSessionSupported: async m => m === 'immersive-ar', requestSession: async (m, o) => new Session(o), addEventListener() {} } });
+WebGL2RenderingContext.prototype.makeXRCompatible = async () => {};
